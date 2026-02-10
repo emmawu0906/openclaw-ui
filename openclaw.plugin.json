@@ -1,0 +1,17 @@
+{
+  "id": "openclaw-ui",
+  "name": "Openclaw UI",
+  "version": "1.0.0",
+  "description": "强大的AI驱动可视化UI设计工具",
+  "author": "Openclaw Team",
+  "license": "MIT",
+  "extensions": {
+    "visual-editor": {
+      "type": "web-app",
+      "displayName": "Openclaw UI 可视化编辑器",
+      "description": "AI驱动的可视化HTML编辑工具",
+      "entry": "visual-editor.html",
+      "icon": "icon.png"
+    }
+  }
+}

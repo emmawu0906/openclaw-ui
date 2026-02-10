@@ -1,0 +1,119 @@
+{
+  "manifest_version": 1,
+  "id": "com.openclaw.ui",
+  "name": "Openclaw UI",
+  "name_en": "Openclaw UI",
+  "version": "1.0.0",
+  "description": "强大的AI驱动可视化UI设计工具，支持中文界面、智能配色、AI优化等功能。零代码门槛，让任何人都能轻松修改HTML页面。",
+  "description_en": "Powerful AI-driven visual UI design tool with Chinese interface, smart color schemes, AI optimization and more. Zero-code threshold, anyone can easily modify HTML pages.",
+  "author": "Openclaw Team",
+  "license": "MIT",
+  "category": "developer-tools",
+  "subcategory": "design-tools",
+  "type": "web-app",
+  "entry": "visual-editor.html",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/screenshot-1.png",
+    "screenshots/screenshot-2.png",
+    "screenshots/screenshot-3.png",
+    "screenshots/screenshot-4.png"
+  ],
+  "tags": [
+    "UI设计",
+    "可视化",
+    "编辑器",
+    "AI",
+    "设计工具",
+    "零代码"
+  ],
+  "tags_en": [
+    "UI Design",
+    "Visual",
+    "Editor",
+    "AI",
+    "Design Tools",
+    "No-Code"
+  ],
+  "features": [
+    {
+      "name": "全中文界面",
+      "description": "完整的中文UI，零语言障碍"
+    },
+    {
+      "name": "AI智能优化",
+      "description": "自然语言指令，AI自动优化元素和全局样式"
+    },
+    {
+      "name": "可视化编辑",
+      "description": "拖拽移动、8点调整大小、实时预览"
+    },
+    {
+      "name": "属性面板",
+      "description": "15+属性编辑，4个分类选项卡"
+    },
+    {
+      "name": "预设配色",
+      "description": "8种精美配色方案，一键应用"
+    },
+    {
+      "name": "历史记录",
+      "description": "50个撤销/重做状态，随时回退"
+    },
+    {
+      "name": "项目管理",
+      "description": "保存/加载项目，支持多文件管理"
+    },
+    {
+      "name": "完整导出",
+      "description": "保留所有JavaScript交互，导出可用HTML"
+    }
+  ],
+  "permissions": [
+    "filesystem:read",
+    "filesystem:write",
+    "clipboard:read",
+    "clipboard:write"
+  ],
+  "requirements": {
+    "openclaw_version": ">=1.0.0",
+    "browser": [
+      "Chrome >= 90",
+      "Firefox >= 88",
+      "Safari >= 14",
+      "Edge >= 90"
+    ]
+  },
+  "links": {
+    "homepage": "https://openclaw.ai/plugins/ui",
+    "documentation": "https://openclaw.ai/plugins/ui/docs",
+    "issues": "https://github.com/openclaw/openclaw-ui/issues",
+    "repository": "https://github.com/openclaw/openclaw-ui"
+  },
+  "pricing": {
+    "type": "free",
+    "price": 0,
+    "currency": "CNY"
+  },
+  "support": {
+    "email": "support@openclaw.ai",
+    "discord": "https://discord.gg/openclaw",
+    "documentation": "https://openclaw.ai/plugins/ui/docs"
+  },
+  "changelog": {
+    "1.0.0": {
+      "date": "2026-02-10",
+      "changes": [
+        "🎉 首次发布",
+        "✨ 全中文界面",
+        "🎨 AI智能优化",
+        "🖱️ 拖拽和调整大小",
+        "📝 15+属性编辑",
+        "🎨 8种预设配色",
+        "💾 项目保存/加载",
+        "⏪ 撤销/重做功能",
+        "📦 完整HTML导出"
+      ]
+    }
+  }
+}

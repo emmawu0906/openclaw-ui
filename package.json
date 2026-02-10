@@ -1,0 +1,72 @@
+{
+  "name": "openclaw-ui",
+  "displayName": "Openclaw UI",
+  "version": "1.0.0",
+  "description": "强大的AI驱动可视化UI设计工具，支持中文界面、智能配色、AI优化等功能。零代码门槛，让任何人都能轻松修改HTML页面。",
+  "author": {
+    "name": "Openclaw Team",
+    "email": "team@openclaw.ai"
+  },
+  "license": "MIT",
+  "keywords": [
+    "UI设计",
+    "可视化编辑器",
+    "AI工具",
+    "设计工具",
+    "HTML编辑器",
+    "零代码",
+    "中文"
+  ],
+  "category": "开发工具",
+  "tags": [
+    "UI Design",
+    "Visual Editor",
+    "AI Tools",
+    "Design Tools",
+    "HTML Editor",
+    "No-Code",
+    "Chinese"
+  ],
+  "main": "visual-editor.html",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/screenshot-1.png",
+    "screenshots/screenshot-2.png",
+    "screenshots/screenshot-3.png",
+    "screenshots/screenshot-4.png"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/openclaw/openclaw-ui"
+  },
+  "engines": {
+    "openclaw": ">=1.0.0"
+  },
+  "permissions": [
+    "filesystem:read",
+    "filesystem:write",
+    "clipboard:read",
+    "clipboard:write"
+  ],
+  "features": [
+    "全中文界面",
+    "AI智能优化",
+    "拖拽移动元素",
+    "8点调整大小",
+    "50个撤销/重做状态",
+    "项目保存/加载",
+    "15+属性编辑",
+    "8种预设配色",
+    "完整HTML导出",
+    "保留JavaScript交互"
+  ],
+  "homepage": "https://openclaw.ai/plugins/ui",
+  "bugs": {
+    "url": "https://github.com/openclaw/openclaw-ui/issues"
+  },
+  "openclaw": {
+    "extensions": [
+      "./visual-editor.html"
+    ]
+  }
+}

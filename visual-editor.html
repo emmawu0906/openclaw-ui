@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ Openclaw UI - 可视化编辑器</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono&family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+        
+        :root {
+            --bg: #000000;
+            --card: rgba(17, 24, 39, 0.8);
+            --primary: #00d9ff;
+            --accent: #00ff9d;
+            --warning: #ffaa00;
+            --text: #e0f2fe;
+            --dim: #64748b;
+            --glow: rgba(0, 217, 255, 0.5);
+            --glow-accent: rgba(0, 255, 157, 0.5);
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            background: #000;
+            color: var(--text);
+            font-family: 'Noto Sans SC', 'Orbitron', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* 动态网格背景 */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                linear-gradient(0deg, transparent 24%, rgba(0, 217, 255, 0.05) 25%, rgba(0, 217, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 217, 255, 0.05) 75%, rgba(0, 217, 255, 0.05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(0, 217, 255, 0.05) 25%, rgba(0, 217, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 217, 255, 0.05) 75%, rgba(0, 217, 255, 0.05) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+            z-index: 0;
+            animation: gridMove 20s linear infinite;
+        }
+        
+        @keyframes gridMove {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(50px); }
+        }
+        
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 217, 255, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(0, 255, 157, 0.1) 0%, transparent 50%);
+            z-index: 1;
+            animation: gradientPulse 8s ease-in-out infinite;
+        }
+        
+        @keyframes gradientPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+        
+        .app-container {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* 顶部工具栏 */
+        .toolbar {
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--primary);
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 20px var(--glow);
+            position: relative;
+        }
+        
+        .toolbar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            animation: scanline 3s linear infinite;
+        }
+        
+        @keyframes scanline {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+        
+        .toolbar-title {
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .toolbar-title-icon {
+            font-size: 28px;
+            filter: drop-shadow(0 0 20px var(--glow));
+            animation: iconFloat 4s ease-in-out infinite;
+        }
+        
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        
+        .toolbar-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            background: rgba(0, 217, 255, 0.1);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Noto Sans SC', sans-serif;
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.3);
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 217, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 217, 255, 0.6);
+            border-color: var(--accent);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border: none;
+            color: #000;
+            font-weight: 900;
+        }
+        
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        /* 主容器 */
+        .container {
+            display: flex;
+            height: calc(100vh - 130px);
+        }
+        
+        /* 左侧工具栏 */
+        .sidebar-left {
+            width: 280px;
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            border-right: 2px solid var(--primary);
+            overflow-y: auto;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.2);
+        }
+        
+        /* 右侧属性面板 */
+        .sidebar-right {
+            width: 340px;
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            border-left: 2px solid var(--primary);
+            overflow-y: auto;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.2);
+        }
+        
+        /* 滚动条 */
+        .sidebar-left::-webkit-scrollbar,
+        .sidebar-right::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .sidebar-left::-webkit-scrollbar-track,
+        .sidebar-right::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        .sidebar-left::-webkit-scrollbar-thumb,
+        .sidebar-right::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+            box-shadow: 0 0 10px var(--primary);
+        }
+        
+        .tool-section {
+            padding: 20px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+        }
+        
+        .tool-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 10px var(--glow);
+        }
+        
+        .tool-section-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: linear-gradient(180deg, var(--primary), var(--accent));
+            box-shadow: 0 0 10px var(--primary);
+        }
+        
+        .tool-btn {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(0, 217, 255, 0.05);
+            border: 2px solid rgba(0, 217, 255, 0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text);
+            transition: all 0.3s;
+            font-family: 'Noto Sans SC', sans-serif;
+            font-weight: 600;
+        }
+        
+        .tool-btn:hover {
+            background: rgba(0, 217, 255, 0.15);
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.4);
+            transform: translateX(6px);
+        }
+        
+        .tool-btn.active {
+            background: rgba(0, 217, 255, 0.3);
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.6);
+        }
+        
+        /* 画布区域 */
+        .canvas-area {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            overflow: auto;
+            position: relative;
+        }
+        
+        .canvas-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.4);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .zoom-btn {
+            padding: 6px 12px;
+            background: rgba(0, 217, 255, 0.1);
+            border: 2px solid var(--primary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text);
+            font-weight: 700;
+            transition: all 0.2s;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .zoom-btn:hover {
+            background: rgba(0, 217, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.5);
+        }
+        
+        #zoomLevel {
+            color: var(--primary);
+            font-weight: 700;
+            min-width: 60px;
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .canvas-wrapper {
+            background: #000;
+            border-radius: 12px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 40px rgba(0, 217, 255, 0.3);
+            min-height: 600px;
+            position: relative;
+            transform-origin: top center;
+            transition: transform 0.2s;
+        }
+        
+        #canvas-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 10px;
+            min-height: 600px;
+        }
+        
+        /* 属性面板 */
+        .panel-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+        }
+        
+        .panel-title {
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 10px var(--glow);
+        }
+        
+        .property-section {
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.1);
+        }
+        
+        .property-label {
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .property-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid rgba(0, 217, 255, 0.3);
+            border-radius: 8px;
+            font-size: 13px;
+            background: rgba(0, 217, 255, 0.05);
+            color: var(--text);
+            transition: all 0.3s;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .property-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.4);
+            background: rgba(0, 217, 255, 0.1);
+        }
+        
+        .color-input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .color-preview {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .color-preview:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.5);
+            transform: scale(1.1);
+        }
+        
+        /* 颜色选择器 */
+        .color-picker-panel {
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 10px;
+            display: none;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.4);
+        }
+        
+        .color-picker-panel.show {
+            display: block;
+        }
+        
+        .color-wheel {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: conic-gradient(
+                red, yellow, lime, cyan, blue, magenta, red
+            );
+            position: relative;
+            cursor: crosshair;
+            margin-bottom: 16px;
+        }
+        
+        .color-wheel-cursor {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border: 3px solid white;
+            border-radius: 50%;
+            pointer-events: none;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        
+        .color-input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        
+        .color-input-small {
+            padding: 8px;
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        /* 渐变编辑器 */
+        .gradient-editor {
+            background: var(--card);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 10px;
+        }
+        
+        .gradient-preview {
+            width: 100%;
+            height: 60px;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            margin-bottom: 16px;
+            cursor: pointer;
+        }
+        
+        .gradient-type-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .gradient-type-tab {
+            flex: 1;
+            padding: 8px;
+            background: rgba(0, 217, 255, 0.1);
+            border: 2px solid rgba(0, 217, 255, 0.3);
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .gradient-type-tab.active {
+            background: rgba(0, 217, 255, 0.3);
+            border-color: var(--accent);
+        }
+        
+        .gradient-stops {
+            margin-bottom: 16px;
+        }
+        
+        .gradient-stop {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .gradient-stop-color {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 2px solid var(--primary);
+            cursor: pointer;
+        }
+        
+        .gradient-stop-position {
+            flex: 1;
+        }
+        
+        /* 预设配色 */
+        .color-presets {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 16px;
+        }
+        
+        .color-preset {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .color-preset:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.5);
+        }
+        
+        .color-preset-label {
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 9px;
+            color: var(--dim);
+        }
+        
+        /* 滑块 */
+        .slider-input {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(0, 217, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 15px var(--accent);
+            transition: all 0.2s;
+        }
+        
+        .slider-input::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 20px var(--accent);
+        }
+        
+        .slider-value {
+            text-align: center;
+            margin-top: 8px;
+            color: var(--primary);
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+        
+        /* AI助手 */
+        .ai-assistant {
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            border-top: 2px solid var(--primary);
+            padding: 16px 24px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            box-shadow: 0 -2px 20px var(--glow);
+            position: relative;
+        }
+        
+        .ai-assistant::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            animation: scanline 3s linear infinite;
+        }
+        
+        .ai-icon {
+            font-size: 26px;
+            animation: pulse 2s infinite;
+            filter: drop-shadow(0 0 10px var(--accent));
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+        }
+        
+        .ai-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            font-size: 13px;
+            background: rgba(0, 217, 255, 0.05);
+            color: var(--text);
+            transition: all 0.3s;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        
+        .ai-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 25px rgba(0, 217, 255, 0.5);
+            background: rgba(0, 217, 255, 0.1);
+        }
+        
+        .ai-input::placeholder {
+            color: var(--dim);
+        }
+        
+        .ai-quick-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .ai-quick-btn {
+            padding: 6px 12px;
+            background: rgba(0, 255, 157, 0.1);
+            border: 2px solid rgba(0, 255, 157, 0.3);
+            border-radius: 6px;
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .ai-quick-btn:hover {
+            background: rgba(0, 255, 157, 0.2);
+            box-shadow: 0 0 15px var(--glow-accent);
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        
+        .empty-state-icon {
+            font-size: 96px;
+            margin-bottom: 24px;
+            filter: drop-shadow(0 0 30px var(--glow));
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        
+        .empty-state-title {
+            font-size: 24px;
+            font-weight: 900;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .empty-state-text {
+            font-size: 14px;
+            color: var(--dim);
+        }
+        
+        /* 通知 */
+        .notification {
+            position: fixed;
+            top: 90px;
+            right: 24px;
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            padding: 16px 20px;
+            border-radius: 10px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 40px rgba(0, 217, 255, 0.5);
+            display: none;
+            animation: slideIn 0.3s;
+            z-index: 1000;
+            color: var(--text);
+            font-weight: 600;
+            min-width: 280px;
+            max-width: 400px;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .notification.show {
+            display: block;
+        }
+        
+        .notification.success {
+            border-left: 6px solid var(--accent);
+        }
+        
+        .notification.error {
+            border-left: 6px solid #ff3366;
+        }
+        
+        .notification.warning {
+            border-left: 6px solid var(--warning);
+        }
+        
+        /* 文件输入 */
+        #fileInput, #projectInput {
+            display: none;
+        }
+        
+        /* 历史记录 */
+        .history-item {
+            padding: 10px 12px;
+            background: rgba(0, 217, 255, 0.05);
+            border-left: 4px solid var(--primary);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            color: var(--dim);
+            transition: all 0.2s;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        
+        .history-item:hover {
+            background: rgba(0, 217, 255, 0.15);
+            border-left-color: var(--accent);
+            transform: translateX(4px);
+        }
+        
+        .history-time {
+            color: var(--primary);
+            font-size: 10px;
+            margin-top: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        /* 选中元素信息卡片 */
+        .selected-info {
+            background: rgba(0, 255, 157, 0.1);
+            border: 2px solid var(--accent);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 0 25px rgba(0, 255, 157, 0.3);
+        }
+        
+        .selected-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--accent);
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .selected-path {
+            font-size: 10px;
+            color: var(--dim);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        /* 绘图工具栏 */
+        .draw-tools {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        
+        .draw-tool {
+            padding: 10px;
+            background: rgba(0, 217, 255, 0.05);
+            border: 2px solid rgba(0, 217, 255, 0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .draw-tool:hover {
+            background: rgba(0, 217, 255, 0.15);
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.4);
+        }
+        
+        .draw-tool.active {
+            background: rgba(0, 217, 255, 0.3);
+            border-color: var(--accent);
+        }
+        
+        .draw-tool-icon {
+            font-size: 20px;
+        }
+        
+        /* 加载动画 */
+        .loading {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(0, 217, 255, 0.3);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 工具提示 */
+        .tooltip {
+            position: absolute;
+            background: var(--card);
+            border: 2px solid var(--primary);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 11px;
+            pointer-events: none;
+            z-index: 10000;
+            display: none;
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.4);
+        }
+        
+        /* 选项卡 */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid rgba(0, 217, 255, 0.2);
+            padding-bottom: 8px;
+        }
+        
+        .tab {
+            padding: 8px 16px;
+            background: rgba(0, 217, 255, 0.05);
+            border: 2px solid rgba(0, 217, 255, 0.3);
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: rgba(0, 217, 255, 0.3);
+            border-color: var(--accent);
+            border-bottom-color: transparent;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态背景 -->
+    <div class="bg-grid"></div>
+    <div class="bg-gradient"></div>
+    
+    <div class="app-container">
+        <!-- 顶部工具栏 -->
+        <div class="toolbar">
+            <div class="toolbar-title">
+                <span class="toolbar-title-icon">⚡</span>
+                <span>ANTIGRAVITY 可视化编辑器</span>
+            </div>
+            <div class="toolbar-actions">
+                <button class="btn" onclick="undo()" id="undoBtn">
+                    <span>↶</span>
+                    <span>撤销</span>
+                </button>
+                <button class="btn" onclick="redo()" id="redoBtn">
+                    <span>↷</span>
+                    <span>重做</span>
+                </button>
+                <button class="btn" onclick="saveProject()">
+                    <span>💾</span>
+                    <span>保存项目</span>
+                </button>
+                <button class="btn btn-primary" onclick="exportHTML()">
+                    <span>📦</span>
+                    <span>导出代码</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 主容器 -->
+        <div class="container">
+            <!-- 左侧工具栏 -->
+            <div class="sidebar-left">
+                <!-- 文件管理 -->
+                <div class="tool-section">
+                    <div class="tool-section-title">📂 文件管理</div>
+                    <button class="tool-btn" onclick="loadFile()">
+                        <span>📁</span>
+                        <span>加载HTML文件</span>
+                    </button>
+                    <button class="tool-btn" onclick="loadProject()">
+                        <span>📂</span>
+                        <span>加载项目</span>
+                    </button>
+                    <input type="file" id="fileInput" accept=".html" onchange="handleFileSelect(event)">
+                    <input type="file" id="projectInput" accept=".json" onchange="handleProjectLoad(event)">
+                </div>
+
+                <!-- 编辑模式 -->
+                <div class="tool-section">
+                    <div class="tool-section-title">🎯 编辑模式</div>
+                    <button class="tool-btn active" onclick="setEditMode('select')" id="selectModeBtn">
+                        <span>👆</span>
+                        <span>选择模式</span>
+                    </button>
+                    <button class="tool-btn" onclick="setEditMode('move')" id="moveModeBtn">
+                        <span>✋</span>
+                        <span>拖拽移动</span>
+                    </button>
+                    <button class="tool-btn" onclick="setEditMode('resize')" id="resizeModeBtn">
+                        <span>⇲</span>
+                        <span>调整大小</span>
+                    </button>
+                </div>
+
+                <!-- 绘图工具 -->
+                <div class="tool-section">
+                    <div class="tool-section-title">✏️ 绘图工具</div>
+                    <div class="draw-tools">
+                        <div class="draw-tool" onclick="selectDrawTool('rectangle')">
+                            <span class="draw-tool-icon">▭</span>
+                            <span>矩形</span>
+                        </div>
+                        <div class="draw-tool" onclick="selectDrawTool('circle')">
+                            <span class="draw-tool-icon">○</span>
+                            <span>圆形</span>
+                        </div>
+                        <div class="draw-tool" onclick="selectDrawTool('line')">
+                            <span class="draw-tool-icon">╱</span>
+                            <span>直线</span>
+                        </div>
+                        <div class="draw-tool" onclick="selectDrawTool('arrow')">
+                            <span class="draw-tool-icon">→</span>
+                            <span>箭头</span>
+                        </div>
+                        <div class="draw-tool" onclick="selectDrawTool('text')">
+                            <span class="draw-tool-icon">T</span>
+                            <span>文本</span>
+                        </div>
+                        <div class="draw-tool" onclick="selectDrawTool('star')">
+                            <span class="draw-tool-icon">★</span>
+                            <span>星形</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 历史记录 -->
+                <div class="tool-section">
+                    <div class="tool-section-title">💾 历史记录</div>
+                    <div id="historyList" style="max-height: 200px; overflow-y: auto;">
+                        <div style="text-align: center; color: var(--dim); padding: 30px 20px; font-size: 11px;">
+                            暂无历史记录
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 画布区域 -->
+            <div class="canvas-area">
+                <div class="canvas-controls">
+                    <button class="zoom-btn" onclick="zoomCanvas(0.9)">−</button>
+                    <span id="zoomLevel">100%</span>
+                    <button class="zoom-btn" onclick="zoomCanvas(1.1)">+</button>
+                    <button class="zoom-btn" onclick="resetZoom()">重置</button>
+                </div>
+                
+                <div class="canvas-wrapper" id="canvasWrapper">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚡</div>
+                        <div class="empty-state-title">系统就绪</div>
+                        <div class="empty-state-text">加载HTML文件开始AI驱动的可视化编辑</div>
+                    </div>
+                    <iframe id="canvas-iframe" style="display: none;"></iframe>
+                </div>
+            </div>
+
+            <!-- 右侧属性面板 -->
+            <div class="sidebar-right">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span>⚙️</span>
+                        <span>属性面板</span>
+                    </div>
+                </div>
+                
+                <div id="propertiesPanel">
+                    <div style="text-align: center; color: var(--dim); padding: 80px 20px;">
+                        <div style="font-size: 64px; margin-bottom: 20px; filter: drop-shadow(0 0 20px var(--glow));">🎯</div>
+                        <div style="color: var(--text); font-size: 14px;">选择元素开始编辑</div>
+                    </div>
+                </div>
+
+                <div id="elementProperties" style="display: none;">
+                    <!-- 选中元素信息 -->
+                    <div class="property-section">
+                        <div class="selected-info">
+                            <div class="selected-tag" id="elementTag"></div>
+                            <div class="selected-path" id="elementPath"></div>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="aiOptimizeElement()">
+                            <span>🤖</span>
+                            <span>AI优化此元素</span>
+                        </button>
+                    </div>
+
+                    <!-- 属性选项卡 -->
+                    <div class="property-section">
+                        <div class="tabs">
+                            <div class="tab active" onclick="switchTab('basic')">基础</div>
+                            <div class="tab" onclick="switchTab('color')">颜色</div>
+                            <div class="tab" onclick="switchTab('layout')">布局</div>
+                            <div class="tab" onclick="switchTab('text')">文本</div>
+                        </div>
+
+                        <!-- 基础属性 -->
+                        <div class="tab-content active" id="tab-basic">
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">✏️ 文字内容</div>
+                                <input type="text" class="property-input" id="textContent" placeholder="输入文字内容">
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📐 宽度</div>
+                                <input type="text" class="property-input" id="width" placeholder="auto, 200px, 50%">
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📐 高度</div>
+                                <input type="text" class="property-input" id="height" placeholder="auto, 100px, 50%">
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">🌑 透明度</div>
+                                <input type="range" class="slider-input" id="opacity" min="0" max="100" value="100">
+                                <div class="slider-value">
+                                    <span id="opacityValue">100</span>%
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 颜色属性 -->
+                        <div class="tab-content" id="tab-color">
+                            <div style="margin-bottom: 20px;">
+                                <div class="property-label">🎨 背景颜色</div>
+                                <div class="color-input-wrapper">
+                                    <input type="color" class="color-preview" id="bgColor">
+                                    <input type="text" class="property-input" id="bgColorText" placeholder="#000000">
+                                    <button class="btn" onclick="toggleColorPicker('bg')" style="padding: 8px;">
+                                        <span>🎨</span>
+                                    </button>
+                                </div>
+                                <div class="color-picker-panel" id="bgColorPicker"></div>
+                            </div>
+                            <div style="margin-bottom: 20px;">
+                                <div class="property-label">🖊️ 文字颜色</div>
+                                <div class="color-input-wrapper">
+                                    <input type="color" class="color-preview" id="textColor">
+                                    <input type="text" class="property-input" id="textColorText" placeholder="#ffffff">
+                                    <button class="btn" onclick="toggleColorPicker('text')" style="padding: 8px;">
+                                        <span>🎨</span>
+                                    </button>
+                                </div>
+                                <div class="color-picker-panel" id="textColorPicker"></div>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📦 边框颜色</div>
+                                <div class="color-input-wrapper">
+                                    <input type="color" class="color-preview" id="borderColor">
+                                    <input type="text" class="property-input" id="borderColorText" placeholder="#00d9ff">
+                                </div>
+                            </div>
+                            
+                            <!-- 预设配色 -->
+                            <div style="margin-top: 20px;">
+                                <div class="property-label">🎨 预设配色</div>
+                                <div class="color-presets">
+                                    <div class="color-preset" style="background: linear-gradient(135deg, #00d9ff, #00ff9d);" onclick="applyColorPreset('tech')"></div>
+                                    <div class="color-preset" style="background: linear-gradient(135deg, #667eea, #764ba2);" onclick="applyColorPreset('purple')"></div>
+                                    <div class="color-preset" style="background: linear-gradient(135deg, #f093fb, #f5576c);" onclick="applyColorPreset('pink')"></div>
+                                    <div class="color-preset" style="background: linear-gradient(135deg, #4facfe, #00f2fe);" onclick="applyColorPreset('blue')"></div>
+                                    <div class="color-preset" style="background: linear-gradient(135deg, #43e97b, #38f9d7);" onclick="applyColorPreset('green')"></div>
+                                    <div class="color-preset" style="background: linear-gradient(135deg, #fa709a, #fee140);" onclick="applyColorPreset('sunset')"></div>
+                                    <div class="color-preset" style="background: linear-gradient(135deg, #30cfd0, #330867);" onclick="applyColorPreset('ocean')"></div>
+                                    <div class="color-preset" style="background: linear-gradient(135deg, #a8edea, #fed6e3);" onclick="applyColorPreset('pastel')"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 布局属性 -->
+                        <div class="tab-content" id="tab-layout">
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">⭕ 圆角</div>
+                                <input type="range" class="slider-input" id="borderRadius" min="0" max="50" value="0">
+                                <div class="slider-value">
+                                    <span id="borderRadiusValue">0</span> PX
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📏 内边距</div>
+                                <input type="range" class="slider-input" id="padding" min="0" max="100" value="0">
+                                <div class="slider-value">
+                                    <span id="paddingValue">0</span> PX
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📏 外边距</div>
+                                <input type="range" class="slider-input" id="margin" min="0" max="100" value="0">
+                                <div class="slider-value">
+                                    <span id="marginValue">0</span> PX
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📦 边框宽度</div>
+                                <input type="range" class="slider-input" id="borderWidth" min="0" max="10" value="0">
+                                <div class="slider-value">
+                                    <span id="borderWidthValue">0</span> PX
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">🌑 阴影</div>
+                                <select class="property-input" id="boxShadow" onchange="applyProperties()">
+                                    <option value="none">无阴影</option>
+                                    <option value="0 2px 8px rgba(0,0,0,0.1)">小阴影</option>
+                                    <option value="0 4px 16px rgba(0,0,0,0.15)">中阴影</option>
+                                    <option value="0 8px 32px rgba(0,0,0,0.2)">大阴影</option>
+                                    <option value="0 0 20px rgba(0,217,255,0.5)">霓虹光晕</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 文本属性 -->
+                        <div class="tab-content" id="tab-text">
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">🔤 字体大小</div>
+                                <input type="range" class="slider-input" id="fontSize" min="8" max="72" value="16">
+                                <div class="slider-value">
+                                    <span id="fontSizeValue">16</span> PX
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📝 字体粗细</div>
+                                <select class="property-input" id="fontWeight" onchange="applyProperties()">
+                                    <option value="300">细体</option>
+                                    <option value="400">正常</option>
+                                    <option value="600">半粗</option>
+                                    <option value="700">粗体</option>
+                                    <option value="900">特粗</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📐 文字对齐</div>
+                                <select class="property-input" id="textAlign" onchange="applyProperties()">
+                                    <option value="left">左对齐</option>
+                                    <option value="center">居中</option>
+                                    <option value="right">右对齐</option>
+                                    <option value="justify">两端对齐</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📏 行高</div>
+                                <input type="range" class="slider-input" id="lineHeight" min="1" max="3" step="0.1" value="1.5">
+                                <div class="slider-value">
+                                    <span id="lineHeightValue">1.5</span>
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <div class="property-label">📝 字间距</div>
+                                <input type="range" class="slider-input" id="letterSpacing" min="-2" max="10" step="0.5" value="0">
+                                <div class="slider-value">
+                                    <span id="letterSpacingValue">0</span> PX
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="property-section">
+                        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="applyProperties()">
+                            <span>✨</span>
+                            <span>应用修改</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部AI助手 -->
+        <div class="ai-assistant">
+            <span class="ai-icon">🤖</span>
+            <input type="text" class="ai-input" id="aiInput" placeholder="AI助手：用自然语言描述你的修改...例如：把这个按钮变大并改成蓝色">
+            <div class="ai-quick-actions">
+                <button class="ai-quick-btn" onclick="aiGlobalOptimize()">
+                    <span>🌐</span> 全局优化
+                </button>
+                <button class="ai-quick-btn" onclick="aiOptimizeColors()">
+                    <span>🎨</span> 配色优化
+                </button>
+                <button class="ai-quick-btn" onclick="aiOptimizeLayout()">
+                    <span>📐</span> 布局优化
+                </button>
+            </div>
+            <button class="btn btn-primary" onclick="processAICommand()">
+                <span>⚡</span>
+                <span>执行</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 通知 -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // ==================== 全局状态 ====================
+        let currentZoom = 1;
+        let selectedElement = null;
+        let originalHTML = '';
+        let history = [];
+        let historyIndex = -1;
+        let editMode = 'select';
+        let drawMode = null;
+        let isDragging = false;
+        let isResizing = false;
+        let resizeHandles = [];
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let elementStartX = 0;
+        let elementStartY = 0;
+        let resizeStartWidth = 0;
+        let resizeStartHeight = 0;
+        let resizeStartX = 0;
+        let resizeStartY = 0;
+        let resizeDirection = '';
+        let currentTab = 'basic';
+        let projectData = {
+            name: '未命名项目',
+            html: '',
+            modifications: []
+        };
+
+        // ==================== 文件管理 ====================
+        function loadFile() {
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                originalHTML = e.target.result;
+                projectData.html = originalHTML;
+                projectData.name = file.name.replace('.html', '');
+                loadHTMLIntoCanvas(originalHTML);
+                showNotification('✅ 文件加载成功', 'success');
+                addToHistory('加载文件: ' + file.name);
+                saveState();
+            };
+            reader.readAsText(file);
+        }
+
+        function loadHTMLIntoCanvas(html) {
+            const iframe = document.getElementById('canvas-iframe');
+            const emptyState = document.querySelector('.empty-state');
+            
+            emptyState.style.display = 'none';
+            iframe.style.display = 'block';
+            
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            iframeDoc.open();
+            iframeDoc.write(html);
+            iframeDoc.close();
+
+            iframe.onload = function() {
+                injectEditorScripts();
+            };
+        }
+
+        function injectEditorScripts() {
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+
+            // 添加编辑器样式
+            const style = iframeDoc.createElement('style');
+            style.textContent = `
+                .ag-editor-selected {
+                    outline: 3px solid #00ff9d !important;
+                    outline-offset: 3px;
+                    box-shadow: 0 0 25px rgba(0, 255, 157, 0.6) !important;
+                    cursor: move !important;
+                    position: relative !important;
+                    animation: selectPulse 1.5s infinite;
+                }
+                @keyframes selectPulse {
+                    0%, 100% { outline-color: #00ff9d; box-shadow: 0 0 25px rgba(0, 255, 157, 0.6); }
+                    50% { outline-color: #00d9ff; box-shadow: 0 0 35px rgba(0, 217, 255, 0.8); }
+                }
+                .ag-editor-hover {
+                    outline: 2px dashed #00d9ff !important;
+                    outline-offset: 3px;
+                }
+                * {
+                    transition: outline 0.2s, box-shadow 0.2s;
+                }
+            `;
+            iframeDoc.head.appendChild(style);
+
+            // 添加交互事件
+            setupInteractions(iframeDoc);
+        }
+
+        function setupInteractions(iframeDoc) {
+            // 点击选择
+            iframeDoc.body.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                selectElement(e.target);
+            });
+
+            // 悬停效果
+            iframeDoc.body.addEventListener('mouseover', function(e) {
+                if (!e.target.classList.contains('ag-editor-selected')) {
+                    e.target.classList.add('ag-editor-hover');
+                }
+            });
+
+            iframeDoc.body.addEventListener('mouseout', function(e) {
+                e.target.classList.remove('ag-editor-hover');
+            });
+
+            // 拖拽功能
+            iframeDoc.body.addEventListener('mousedown', function(e) {
+                if (editMode === 'move' && selectedElement && e.target === selectedElement) {
+                    e.preventDefault();
+                    isDragging = true;
+                    dragStartX = e.clientX;
+                    dragStartY = e.clientY;
+                    
+                    if (!selectedElement.style.position || selectedElement.style.position === 'static') {
+                        selectedElement.style.position = 'relative';
+                    }
+                    
+                    elementStartX = parseInt(selectedElement.style.left) || 0;
+                    elementStartY = parseInt(selectedElement.style.top) || 0;
+                }
+            });
+
+            iframeDoc.body.addEventListener('mousemove', function(e) {
+                if (isDragging && selectedElement) {
+                    const deltaX = e.clientX - dragStartX;
+                    const deltaY = e.clientY - dragStartY;
+                    
+                    selectedElement.style.left = (elementStartX + deltaX) + 'px';
+                    selectedElement.style.top = (elementStartY + deltaY) + 'px';
+                }
+            });
+
+            iframeDoc.body.addEventListener('mouseup', function() {
+                if (isDragging) {
+                    isDragging = false;
+                    addToHistory('拖拽移动元素');
+                    saveState();
+                }
+            });
+        }
+
+        function selectElement(element) {
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+
+            // 移除之前的选中
+            if (selectedElement) {
+                selectedElement.classList.remove('ag-editor-selected');
+                removeResizeHandles();
+            }
+
+            // 选中新元素
+            selectedElement = element;
+            element.classList.add('ag-editor-selected');
+
+            // 滚动到元素位置（保持在视图中）
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // 在调整大小模式下添加控制点
+            if (editMode === 'resize') {
+                addResizeHandles();
+            }
+
+            // 更新属性面板
+            updatePropertiesPanel(element);
+            addToHistory('选中: ' + element.tagName);
+        }
+
+        function addResizeHandles() {
+            if (!selectedElement) return;
+            removeResizeHandles();
+
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            
+            const directions = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+            
+            directions.forEach(dir => {
+                const handle = iframeDoc.createElement('div');
+                handle.className = 'resize-handle ' + dir;
+                handle.dataset.direction = dir;
+                
+                Object.assign(handle.style, {
+                    position: 'absolute',
+                    width: '12px',
+                    height: '12px',
+                    background: '#00ff9d',
+                    border: '2px solid #000',
+                    borderRadius: '50%',
+                    boxShadow: '0 0 15px #00ff9d',
+                    zIndex: '10000',
+                    cursor: dir + '-resize'
+                });
+                
+                const positions = {
+                    'nw': { top: '-6px', left: '-6px' },
+                    'n': { top: '-6px', left: '50%', transform: 'translateX(-50%)' },
+                    'ne': { top: '-6px', right: '-6px' },
+                    'e': { top: '50%', right: '-6px', transform: 'translateY(-50%)' },
+                    'se': { bottom: '-6px', right: '-6px' },
+                    's': { bottom: '-6px', left: '50%', transform: 'translateX(-50%)' },
+                    'sw': { bottom: '-6px', left: '-6px' },
+                    'w': { top: '50%', left: '-6px', transform: 'translateY(-50%)' }
+                };
+                
+                Object.assign(handle.style, positions[dir]);
+                handle.addEventListener('mousedown', startResize);
+                
+                selectedElement.appendChild(handle);
+                resizeHandles.push(handle);
+            });
+        }
+
+        function removeResizeHandles() {
+            resizeHandles.forEach(handle => {
+                if (handle.parentNode) {
+                    handle.parentNode.removeChild(handle);
+                }
+            });
+            resizeHandles = [];
+        }
+
+        function startResize(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            isResizing = true;
+            resizeDirection = e.target.dataset.direction;
+            resizeStartX = e.clientX;
+            resizeStartY = e.clientY;
+            
+            const rect = selectedElement.getBoundingClientRect();
+            resizeStartWidth = rect.width;
+            resizeStartHeight = rect.height;
+            
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            
+            iframeDoc.addEventListener('mousemove', doResize);
+            iframeDoc.addEventListener('mouseup', stopResize);
+        }
+
+        function doResize(e) {
+            if (!isResizing) return;
+            
+            const deltaX = e.clientX - resizeStartX;
+            const deltaY = e.clientY - resizeStartY;
+            
+            let newWidth = resizeStartWidth;
+            let newHeight = resizeStartHeight;
+            
+            if (resizeDirection.includes('e')) {
+                newWidth = resizeStartWidth + deltaX;
+            } else if (resizeDirection.includes('w')) {
+                newWidth = resizeStartWidth - deltaX;
+            }
+            
+            if (resizeDirection.includes('s')) {
+                newHeight = resizeStartHeight + deltaY;
+            } else if (resizeDirection.includes('n')) {
+                newHeight = resizeStartHeight - deltaY;
+            }
+            
+            if (newWidth > 10) selectedElement.style.width = newWidth + 'px';
+            if (newHeight > 10) selectedElement.style.height = newHeight + 'px';
+        }
+
+        function stopResize() {
+            if (isResizing) {
+                isResizing = false;
+                addToHistory('调整元素大小');
+                saveState();
+                
+                const iframe = document.getElementById('canvas-iframe');
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                iframeDoc.removeEventListener('mousemove', doResize);
+                iframeDoc.removeEventListener('mouseup', stopResize);
+            }
+        }
+
+        function updatePropertiesPanel(element) {
+            document.getElementById('propertiesPanel').style.display = 'none';
+            document.getElementById('elementProperties').style.display = 'block';
+
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeWin = iframe.contentWindow;
+            const style = iframeWin.getComputedStyle(element);
+
+            // 更新元素标签和路径
+            document.getElementById('elementTag').textContent = `<${element.tagName.toLowerCase()}>`;
+            document.getElementById('elementPath').textContent = getElementPath(element);
+
+            // 更新所有属性
+            document.getElementById('textContent').value = element.textContent.trim() || '';
+            
+            const bgColor = rgbToHex(style.backgroundColor);
+            document.getElementById('bgColor').value = bgColor;
+            document.getElementById('bgColorText').value = bgColor;
+
+            const textColor = rgbToHex(style.color);
+            document.getElementById('textColor').value = textColor;
+            document.getElementById('textColorText').value = textColor;
+
+            const borderColor = rgbToHex(style.borderColor);
+            document.getElementById('borderColor').value = borderColor;
+            document.getElementById('borderColorText').value = borderColor;
+
+            document.getElementById('width').value = element.style.width || style.width;
+            document.getElementById('height').value = element.style.height || style.height;
+
+            const borderRadius = parseInt(style.borderRadius) || 0;
+            document.getElementById('borderRadius').value = borderRadius;
+            document.getElementById('borderRadiusValue').textContent = borderRadius;
+
+            const padding = parseInt(style.padding) || 0;
+            document.getElementById('padding').value = padding;
+            document.getElementById('paddingValue').textContent = padding;
+
+            const margin = parseInt(style.margin) || 0;
+            document.getElementById('margin').value = margin;
+            document.getElementById('marginValue').textContent = margin;
+
+            const borderWidth = parseInt(style.borderWidth) || 0;
+            document.getElementById('borderWidth').value = borderWidth;
+            document.getElementById('borderWidthValue').textContent = borderWidth;
+
+            const opacity = Math.round((parseFloat(style.opacity) || 1) * 100);
+            document.getElementById('opacity').value = opacity;
+            document.getElementById('opacityValue').textContent = opacity;
+
+            const fontSize = parseInt(style.fontSize) || 16;
+            document.getElementById('fontSize').value = fontSize;
+            document.getElementById('fontSizeValue').textContent = fontSize;
+
+            const fontWeight = style.fontWeight;
+            document.getElementById('fontWeight').value = fontWeight;
+
+            const textAlign = style.textAlign;
+            document.getElementById('textAlign').value = textAlign;
+
+            const lineHeight = parseFloat(style.lineHeight) / fontSize || 1.5;
+            document.getElementById('lineHeight').value = lineHeight;
+            document.getElementById('lineHeightValue').textContent = lineHeight.toFixed(1);
+
+            const letterSpacing = parseInt(style.letterSpacing) || 0;
+            document.getElementById('letterSpacing').value = letterSpacing;
+            document.getElementById('letterSpacingValue').textContent = letterSpacing;
+
+            setupSliderListeners();
+
+            document.getElementById('bgColor').oninput = function() {
+                document.getElementById('bgColorText').value = this.value;
+            };
+            document.getElementById('textColor').oninput = function() {
+                document.getElementById('textColorText').value = this.value;
+            };
+            document.getElementById('borderColor').oninput = function() {
+                document.getElementById('borderColorText').value = this.value;
+            };
+        }
+
+        function getElementPath(element) {
+            const path = [];
+            let current = element;
+            while (current && current.tagName) {
+                let selector = current.tagName.toLowerCase();
+                if (current.id) selector += '#' + current.id;
+                if (current.className && typeof current.className === 'string') {
+                    const classes = current.className.split(' ').filter(c => !c.startsWith('ag-editor'));
+                    if (classes.length) selector += '.' + classes[0];
+                }
+                path.unshift(selector);
+                current = current.parentElement;
+                if (path.length > 3) break;
+            }
+            return path.join(' > ');
+        }
+
+        function setupSliderListeners() {
+            const sliders = [
+                'borderRadius', 'padding', 'margin', 'borderWidth', 
+                'opacity', 'fontSize', 'lineHeight', 'letterSpacing'
+            ];
+            
+            sliders.forEach(id => {
+                const slider = document.getElementById(id);
+                const valueSpan = document.getElementById(id + 'Value');
+                if (slider && valueSpan) {
+                    slider.oninput = function() {
+                        valueSpan.textContent = this.value;
+                    };
+                }
+            });
+        }
+
+        function applyProperties() {
+            if (!selectedElement) {
+                showNotification('⚠️ 请先选择一个元素', 'error');
+                return;
+            }
+
+            saveState();
+
+            // 应用文字内容
+            const textContent = document.getElementById('textContent').value;
+            if (textContent && selectedElement.children.length === 0) {
+                selectedElement.textContent = textContent;
+            }
+
+            // 应用颜色
+            const bgColor = document.getElementById('bgColorText').value;
+            if (bgColor) selectedElement.style.backgroundColor = bgColor;
+
+            const textColor = document.getElementById('textColorText').value;
+            if (textColor) selectedElement.style.color = textColor;
+
+            const borderColor = document.getElementById('borderColorText').value;
+            if (borderColor) selectedElement.style.borderColor = borderColor;
+
+            // 应用尺寸
+            const width = document.getElementById('width').value;
+            if (width) selectedElement.style.width = width;
+
+            const height = document.getElementById('height').value;
+            if (height) selectedElement.style.height = height;
+
+            // 应用布局
+            selectedElement.style.borderRadius = document.getElementById('borderRadius').value + 'px';
+            selectedElement.style.padding = document.getElementById('padding').value + 'px';
+            selectedElement.style.margin = document.getElementById('margin').value + 'px';
+            selectedElement.style.borderWidth = document.getElementById('borderWidth').value + 'px';
+            selectedElement.style.opacity = document.getElementById('opacity').value / 100;
+
+            const boxShadow = document.getElementById('boxShadow').value;
+            selectedElement.style.boxShadow = boxShadow;
+
+            // 应用文本样式
+            selectedElement.style.fontSize = document.getElementById('fontSize').value + 'px';
+            selectedElement.style.fontWeight = document.getElementById('fontWeight').value;
+            selectedElement.style.textAlign = document.getElementById('textAlign').value;
+            selectedElement.style.lineHeight = document.getElementById('lineHeight').value;
+            selectedElement.style.letterSpacing = document.getElementById('letterSpacing').value + 'px';
+
+            if (document.getElementById('borderWidth').value > 0 && !selectedElement.style.borderStyle) {
+                selectedElement.style.borderStyle = 'solid';
+            }
+
+            showNotification('✅ 属性已应用', 'success');
+            addToHistory('修改元素属性');
+        }
+
+        // ==================== AI功能 ====================
+        function processAICommand() {
+            const input = document.getElementById('aiInput').value.trim();
+            if (!input) return;
+
+            if (!selectedElement) {
+                showNotification('⚠️ 请先选择一个元素', 'error');
+                return;
+            }
+
+            saveState();
+
+            const command = input.toLowerCase();
+            let applied = false;
+
+            // 颜色识别
+            const colorMap = {
+                '黑': '#000000', 'black': '#000000', '黑色': '#000000',
+                '白': '#ffffff', 'white': '#ffffff', '白色': '#ffffff',
+                '蓝': '#0066ff', 'blue': '#0066ff', '蓝色': '#0066ff',
+                '红': '#ff3333', 'red': '#ff3333', '红色': '#ff3333',
+                '绿': '#00ff66', 'green': '#00ff66', '绿色': '#00ff66',
+                '黄': '#ffcc00', 'yellow': '#ffcc00', '黄色': '#ffcc00',
+                '紫': '#9933ff', 'purple': '#9933ff', '紫色': '#9933ff',
+                '橙': '#ff9900', 'orange': '#ff9900', '橙色': '#ff9900',
+                '青': '#00ffff', 'cyan': '#00ffff', '青色': '#00ffff',
+                '粉': '#ff66cc', 'pink': '#ff66cc', '粉色': '#ff66cc',
+            };
+
+            for (let [key, color] of Object.entries(colorMap)) {
+                if (command.includes(key)) {
+                    if (command.includes('背景') || command.includes('background') || command.includes('bg')) {
+                        selectedElement.style.backgroundColor = color;
+                        applied = true;
+                    } else if (command.includes('文字') || command.includes('字体') || command.includes('text') || command.includes('color')) {
+                        selectedElement.style.color = color;
+                        applied = true;
+                    } else {
+                        selectedElement.style.backgroundColor = color;
+                        applied = true;
+                    }
+                    break;
+                }
+            }
+
+            // 大小调整
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeWin = iframe.contentWindow;
+            
+            if (command.includes('变大') || command.includes('增大') || command.includes('bigger') || command.includes('larger')) {
+                const currentSize = parseFloat(iframeWin.getComputedStyle(selectedElement).fontSize);
+                selectedElement.style.fontSize = (currentSize * 1.3) + 'px';
+                const currentPadding = parseInt(selectedElement.style.padding) || 10;
+                selectedElement.style.padding = (currentPadding + 8) + 'px';
+                applied = true;
+            } else if (command.includes('变小') || command.includes('缩小') || command.includes('smaller')) {
+                const currentSize = parseFloat(iframeWin.getComputedStyle(selectedElement).fontSize);
+                selectedElement.style.fontSize = (currentSize * 0.8) + 'px';
+                applied = true;
+            }
+
+            // 样式效果
+            if (command.includes('圆角') || command.includes('rounded')) {
+                selectedElement.style.borderRadius = '16px';
+                applied = true;
+            }
+            if (command.includes('阴影') || command.includes('shadow') || command.includes('发光')) {
+                selectedElement.style.boxShadow = '0 8px 32px rgba(0, 217, 255, 0.5)';
+                applied = true;
+            }
+            if (command.includes('透明') || command.includes('半透明')) {
+                selectedElement.style.opacity = '0.7';
+                applied = true;
+            }
+            if (command.includes('边框') || command.includes('border')) {
+                selectedElement.style.border = '2px solid #00ffff';
+                applied = true;
+            }
+            if (command.includes('居中') || command.includes('center')) {
+                selectedElement.style.textAlign = 'center';
+                selectedElement.style.margin = '0 auto';
+                applied = true;
+            }
+            if (command.includes('加粗') || command.includes('bold')) {
+                selectedElement.style.fontWeight = 'bold';
+                applied = true;
+            }
+
+            if (applied) {
+                showNotification('🤖 AI指令已执行', 'success');
+                addToHistory('AI: ' + input);
+            } else {
+                showNotification('⚠️ 无法理解该指令，请尝试其他描述', 'error');
+            }
+
+            document.getElementById('aiInput').value = '';
+        }
+
+        function aiOptimizeElement() {
+            if (!selectedElement) {
+                showNotification('⚠️ 请先选择一个元素', 'error');
+                return;
+            }
+
+            saveState();
+
+            // 智能优化元素样式
+            selectedElement.style.borderRadius = '12px';
+            selectedElement.style.padding = '16px';
+            selectedElement.style.boxShadow = '0 4px 16px rgba(0, 217, 255, 0.3)';
+            selectedElement.style.transition = 'all 0.3s ease';
+
+            showNotification('🤖 AI已优化此元素', 'success');
+            addToHistory('AI优化单个元素');
+        }
+
+        function aiGlobalOptimize() {
+            if (!confirm('AI将对整个页面进行全局优化，确认继续？')) return;
+            
+            saveState();
+
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+
+            // 全局样式优化
+            const elements = iframeDoc.querySelectorAll('*');
+            elements.forEach(el => {
+                if (el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE') {
+                    el.style.transition = 'all 0.3s ease';
+                }
+            });
+
+            showNotification('🌐 AI已完成全局优化', 'success');
+            addToHistory('AI全局优化');
+        }
+
+        function aiOptimizeColors() {
+            if (!confirm('AI将优化页面配色方案，确认继续？')) return;
+            
+            saveState();
+
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+
+            // 应用科技风配色
+            const elements = iframeDoc.querySelectorAll('*');
+            elements.forEach(el => {
+                const style = window.getComputedStyle(el);
+                if (style.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+                    if (el.tagName === 'BUTTON' || el.tagName === 'A') {
+                        el.style.background = 'linear-gradient(135deg, #00d9ff, #00ff9d)';
+                        el.style.color = '#000';
+                    }
+                }
+            });
+
+            showNotification('🎨 AI已优化配色方案', 'success');
+            addToHistory('AI配色优化');
+        }
+
+        function aiOptimizeLayout() {
+            if (!confirm('AI将优化页面布局，确认继续？')) return;
+            
+            saveState();
+
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+
+            // 布局优化
+            const body = iframeDoc.body;
+            body.style.display = 'flex';
+            body.style.flexDirection = 'column';
+            body.style.alignItems = 'center';
+            body.style.justifyContent = 'center';
+            body.style.minHeight = '100vh';
+
+            showNotification('📐 AI已优化布局', 'success');
+            addToHistory('AI布局优化');
+        }
+
+        function applyColorPreset(preset) {
+            if (!selectedElement) {
+                showNotification('⚠️ 请先选择一个元素', 'error');
+                return;
+            }
+
+            saveState();
+
+            const presets = {
+                'tech': { bg: 'linear-gradient(135deg, #00d9ff, #00ff9d)', color: '#000' },
+                'purple': { bg: 'linear-gradient(135deg, #667eea, #764ba2)', color: '#fff' },
+                'pink': { bg: 'linear-gradient(135deg, #f093fb, #f5576c)', color: '#fff' },
+                'blue': { bg: 'linear-gradient(135deg, #4facfe, #00f2fe)', color: '#000' },
+                'green': { bg: 'linear-gradient(135deg, #43e97b, #38f9d7)', color: '#000' },
+                'sunset': { bg: 'linear-gradient(135deg, #fa709a, #fee140)', color: '#000' },
+                'ocean': { bg: 'linear-gradient(135deg, #30cfd0, #330867)', color: '#fff' },
+                'pastel': { bg: 'linear-gradient(135deg, #a8edea, #fed6e3)', color: '#000' }
+            };
+
+            const config = presets[preset];
+            if (config) {
+                selectedElement.style.background = config.bg;
+                selectedElement.style.color = config.color;
+                showNotification('✅ 已应用预设配色', 'success');
+                addToHistory('应用预设: ' + preset);
+            }
+        }
+
+        // ==================== 撤销重做 ====================
+        function saveState() {
+            const iframe = document.getElementById('canvas-iframe');
+            if (!iframe.contentDocument) return;
+
+            const currentState = {
+                html: iframe.contentDocument.documentElement.outerHTML,
+                timestamp: Date.now()
+            };
+
+            history = history.slice(0, historyIndex + 1);
+            history.push(currentState);
+            historyIndex = history.length - 1;
+
+            if (history.length > 50) {
+                history.shift();
+                historyIndex--;
+            }
+
+            updateUndoRedoButtons();
+        }
+
+        function undo() {
+            if (historyIndex <= 0) {
+                showNotification('⚠️ 没有可撤销的操作', 'error');
+                return;
+            }
+
+            historyIndex--;
+            restoreState(history[historyIndex]);
+            showNotification('↶ 已撤销', 'success');
+            updateUndoRedoButtons();
+        }
+
+        function redo() {
+            if (historyIndex >= history.length - 1) {
+                showNotification('⚠️ 没有可重做的操作', 'error');
+                return;
+            }
+
+            historyIndex++;
+            restoreState(history[historyIndex]);
+            showNotification('↷ 已重做', 'success');
+            updateUndoRedoButtons();
+        }
+
+        function restoreState(state) {
+            const iframe = document.getElementById('canvas-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            iframeDoc.open();
+            iframeDoc.write(state.html);
+            iframeDoc.close();
+
+            setTimeout(() => {
+                injectEditorScripts();
+                selectedElement = null;
+                document.getElementById('propertiesPanel').style.display = 'block';
+                document.getElementById('elementProperties').style.display = 'none';
+            }, 100);
+        }
+
+        function updateUndoRedoButtons() {
+            document.getElementById('undoBtn').disabled = historyIndex <= 0;
+            document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1;
+        }
+
+        // ==================== 项目管理 ====================
+        function saveProject() {
+            const iframe = document.getElementById('canvas-iframe');
+            if (!iframe.contentDocument) {
+                showNotification('⚠️ 请先加载HTML文件', 'error');
+                return;
+            }
+
+            projectData.html = iframe.contentDocument.documentElement.outerHTML;
+            projectData.modifications = history;
+            projectData.savedAt = new Date().toISOString();
+
+            const blob = new Blob([JSON.stringify(projectData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = projectData.name + '.agproject.json';
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showNotification('✅ 项目已保存', 'success');
+            addToHistory('保存项目');
+        }
+
+        function loadProject() {
+            document.getElementById('projectInput').click();
+        }
+
+        function handleProjectLoad(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    projectData = JSON.parse(e.target.result);
+                    loadHTMLIntoCanvas(projectData.html);
+                    history = projectData.modifications || [];
+                    historyIndex = history.length - 1;
+                    updateUndoRedoButtons();
+                    showNotification('✅ 项目已加载', 'success');
+                    addToHistory('加载项目: ' + projectData.name);
+                } catch (err) {
+                    showNotification('⚠️ 项目文件格式错误', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportHTML() {
+            const iframe = document.getElementById('canvas-iframe');
+            if (!iframe.contentDocument) {
+                showNotification('⚠️ 请先加载HTML文件', 'error');
+                return;
+            }
+
+            let html = iframe.contentDocument.documentElement.outerHTML;
+            html = html.replace(/ag-editor-selected|ag-editor-hover/g, '');
+            html = html.replace(/<div class="resize-handle[^"]*"[^>]*><\/div>/g, '');
+            
+            const blob = new Blob(['<!DOCTYPE html>\n' + html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = projectData.name + '-edited.html';
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showNotification('✅ HTML已导出', 'success');
+            addToHistory('导出HTML');
+        }
+
+        // ==================== 编辑模式 ====================
+        function setEditMode(mode) {
+            editMode = mode;
+            
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            if (mode === 'select') {
+                document.getElementById('selectModeBtn').classList.add('active');
+                removeResizeHandles();
+                showNotification('🎯 选择模式已激活', 'success');
+            } else if (mode === 'move') {
+                document.getElementById('moveModeBtn').classList.add('active');
+                removeResizeHandles();
+                showNotification('✋ 拖拽模式已激活', 'success');
+            } else if (mode === 'resize') {
+                document.getElementById('resizeModeBtn').classList.add('active');
+                if (selectedElement) {
+                    addResizeHandles();
+                }
+                showNotification('⇲ 调整大小模式已激活', 'success');
+            }
+        }
+
+        // ==================== 绘图工具 ====================
+        function selectDrawTool(tool) {
+            drawMode = tool;
+            setEditMode('draw');
+            
+            document.querySelectorAll('.draw-tool').forEach(t => {
+                t.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            showNotification('✏️ 绘图工具: ' + tool, 'success');
+        }
+
+        // ==================== 选项卡切换 ====================
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-content').forEach(c => {
+                c.classList.remove('active');
+            });
+            
+            event.target.classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+        }
+
+        // ==================== 颜色选择器 ====================
+        function toggleColorPicker(type) {
+            const picker = document.getElementById(type + 'ColorPicker');
+            if (!picker) return;
+            
+            if (picker.classList.contains('show')) {
+                picker.classList.remove('show');
+            } else {
+                document.querySelectorAll('.color-picker-panel').forEach(p => {
+                    p.classList.remove('show');
+                });
+                picker.classList.add('show');
+            }
+        }
+
+        // ==================== 缩放 ====================
+        function zoomCanvas(factor) {
+            currentZoom *= factor;
+            currentZoom = Math.max(0.5, Math.min(2, currentZoom));
+            document.getElementById('canvasWrapper').style.transform = `scale(${currentZoom})`;
+            document.getElementById('zoomLevel').textContent = Math.round(currentZoom * 100) + '%';
+        }
+
+        function resetZoom() {
+            currentZoom = 1;
+            document.getElementById('canvasWrapper').style.transform = 'scale(1)';
+            document.getElementById('zoomLevel').textContent = '100%';
+        }
+
+        // ==================== 工具函数 ====================
+        function rgbToHex(rgb) {
+            if (!rgb || rgb === 'rgba(0, 0, 0, 0)' || rgb === 'transparent') return '#000000';
+            const match = rgb.match(/\d+/g);
+            if (!match) return '#000000';
+            const hex = '#' + match.slice(0, 3).map(x => {
+                const h = parseInt(x).toString(16);
+                return h.length === 1 ? '0' + h : h;
+            }).join('');
+            return hex;
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification show ' + type;
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3500);
+        }
+
+        function addToHistory(action) {
+            const historyList = document.getElementById('historyList');
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            
+            const actionText = document.createElement('div');
+            actionText.textContent = action;
+            item.appendChild(actionText);
+            
+            const time = document.createElement('div');
+            time.className = 'history-time';
+            time.textContent = new Date().toLocaleTimeString();
+            item.appendChild(time);
+            
+            if (historyList.children[0]?.textContent.includes('暂无历史')) {
+                historyList.innerHTML = '';
+            }
+            
+            historyList.insertBefore(item, historyList.firstChild);
+            
+            while (historyList.children.length > 12) {
+                historyList.removeChild(historyList.lastChild);
+            }
+        }
+
+        // ==================== 键盘快捷键 ====================
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                undo();
+            }
+            if ((e.ctrlKey || e.metaKey) && (e.shiftKey && e.key === 'z' || e.key === 'y')) {
+                e.preventDefault();
+                redo();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                e.preventDefault();
+                saveProject();
+            }
+            if (e.key === 'Delete' && selectedElement) {
+                e.preventDefault();
+                if (confirm('删除选中的元素？')) {
+                    saveState();
+                    selectedElement.remove();
+                    selectedElement = null;
+                    document.getElementById('propertiesPanel').style.display = 'block';
+                    document.getElementById('elementProperties').style.display = 'none';
+                    showNotification('🗑️ 元素已删除', 'success');
+                    addToHistory('删除元素');
+                }
+            }
+        });
+
+        document.getElementById('aiInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                processAICommand();
+            }
+        });
+
+        // ==================== 初始化 ====================
+        setTimeout(() => {
+            showNotification('⚡ Antigravity可视化编辑器已就绪', 'success');
+        }, 800);
+
+        updateUndoRedoButtons();
+    </script>
+</body>
+</html>
